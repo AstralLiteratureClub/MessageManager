@@ -7,6 +7,7 @@ import bet.astral.messenger.v2.placeholder.manager.PlaceholderManager;
 import bet.astral.messenger.v2.translation.TranslationKey;
 import bet.astral.messenger.v2.translation.TranslationKeyRegistry;
 import bet.astral.messenger.v2.annotations.Immutable;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,6 +89,7 @@ public interface LanguageTable {
 	 * @return component base
 	 */
 	@Nullable
+	@ApiStatus.Internal
 	ComponentBase getComponent(@NotNull TranslationKey key);
 
 	/**
@@ -98,6 +100,7 @@ public interface LanguageTable {
 	 * @return component base
 	 */
 	@Nullable
+	@ApiStatus.Internal
 	ComponentBase getComponentFallBack(@NotNull TranslationKey translationKey);
 
 

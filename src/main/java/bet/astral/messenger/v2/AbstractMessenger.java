@@ -86,36 +86,69 @@ public abstract class AbstractMessenger implements Messenger {
 
 
 	@Override
-	public @Nullable Component parseComponent(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @NotNull Receiver receiver) {
-		Locale locale = useReceiverLocale ? receiver.getLocale() : messageInfo.getLocale();
-		if (locale==null){
-			locale = this.locale;
+	public @Nullable Component parseComponent(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @Nullable Receiver receiver) {
+
+		// Locale used for this parse
+
+		Locale locale = messageInfo.getLocale();
+		if (receiver != null && messageInfo.tryToUseReceiverLocale()) {
+			locale = receiver.getLocale();
 		}
+		// Fallback to messenger locale
+		if (locale == null) {
+			locale = getLocale();
+		}
+
+
+		// Language table search
 		LanguageTable table = getLanguageTable(locale);
 		if (table==null){
-			locale = this.locale;
+			// Fall back to messenger locale
+			locale = getLocale();
 			table = getLanguageTable(locale);
+
+			// If it cannot find a table for given locale... Then return null
 			if (table==null){
 				return null;
 			}
 		}
+
+
+		// Fetch data from paired message
 		Pair<ComponentBase, LanguageTable> pair = getBaseComponentAndTable(messageInfo.getTranslationKey(), locale, true);
+
+		// Language table and base split
 		LanguageTable languageTable = pair.getSecond();
 		ComponentBase base = pair.getFirst();
+
+		// Ignore if the base is not found
 		if (base == null || base.isDisabled()){
 			return null;
 		}
+
+		// No parts -> Empty
 		if (base.getParts()==null){
 			return null;
 		}
+
+		// No part which is wanted -> Ignore
 		ComponentPart part = base.getParts().get(componentType);
 		if (part==null){
 			return null;
 		}
+
+		// Start parsing the actual component
 		Component component = part.getTextComponent();
+		// Placeholder mappings
 		Map<String, Placeholder> placeholderMap = new HashMap<>(getPlaceholderManager().getGlobalPlaceholders());
+
+		// Global placeholders from language table
 		placeholderMap.putAll(languageTable.getPlaceholderManager().getGlobalPlaceholders());
+
+		// From actual message info
 		placeholderMap.putAll(messageInfo.getPlaceholders());
+
+
 		if (base.getPlaceholders()!=null) {
 			placeholderMap.putAll(base.getPlaceholders());
 		}
@@ -206,16 +239,25 @@ public abstract class AbstractMessenger implements Messenger {
 				builder.setComponentPart(ComponentType.CHAT, ComponentPart.of(Component.translatable(key)));
 				return builder.build();
 			}
+
+			// This is allowed here and only here!
 			return languageTable.getComponentFallBack(key);
 		}
 	}
 
 	protected @NotNull Pair<ComponentBase, LanguageTable> getBaseComponentAndTable(TranslationKey translationKey, Locale locale, boolean tryFallBack){
+
+		// Fetch language table
 		LanguageTable languageTable = getLanguageTable(locale);
 		if (languageTable == null){
 			languageTable = getLanguageTable();
 		}
-		return Pair.immutable(languageTable.getComponentFallBack(translationKey), languageTable);
+
+		// Get standardized base component
+		ComponentBase base = getBaseComponent(translationKey, locale, tryFallBack);
+
+		// Return
+		return Pair.immutable(base, languageTable);
 	}
 
 	@Override
@@ -248,6 +290,7 @@ public abstract class AbstractMessenger implements Messenger {
 				if (messageInfo.getReceivers().isEmpty()) { // No receivers -> Ignore receivers -> Continue
 					continue;
 				}
+
 				// Loop through all component types (title, chat, hotbat)
 				for (ComponentType componentType : getComponentTypeRegistry().getRegisteredComponentTypes()) {
 
@@ -263,10 +306,20 @@ public abstract class AbstractMessenger implements Messenger {
 						// forwarding messenger -> Forwards to multiple receivers by their own
 						if (receiver instanceof ForwardingReceiver forwardingReceiver){
 							for (Receiver receiver1 : forwardingReceiver) {
-								// Send to the receivers
+								// Dont send it if no perms..
+								if (!receiver1.hasPermission(messageInfo.getPermission())){
+									continue;
+								}
+
+								// Send to receivers
 								send(receiver1, messageInfo, componentType);
 							}
 							// We are done with this object now
+							continue;
+						}
+
+						// Dont send it if no perms..
+						if (!receiver.hasPermission(messageInfo.getPermission())){
 							continue;
 						}
 
@@ -451,13 +504,13 @@ public abstract class AbstractMessenger implements Messenger {
 			source.loadAllComponents(translationKeys)
 					.thenAccept((map) -> {
 						map.values().stream().filter(Objects::nonNull).forEach(component -> table.addComponentBase(component.getTranslationKey(), component));
-					});
+					}).join();
 		}
 
 		table.getLanguageSource().loadAllComponents(translationKeys)
 				.thenAccept((map) -> {
 					map.values().stream().filter(Objects::nonNull).forEach(component -> table.addComponentBase(component.getTranslationKey(), component));
-				});
+				}).join();
 	}
 
 	@Override

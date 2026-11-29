@@ -5,6 +5,7 @@ import bet.astral.messenger.v2.source.source.LanguageSource;
 import bet.astral.messenger.v2.placeholder.manager.PlaceholderManager;
 import bet.astral.messenger.v2.translation.TranslationKey;
 import bet.astral.messenger.v2.translation.TranslationKeyRegistry;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -82,6 +83,7 @@ public class LanguageTableImpl implements LanguageTable{
 	}
 
 	@Override
+	@ApiStatus.Internal
 	public @Nullable ComponentBase getComponentFallBack(@NotNull TranslationKey translationKey) {
 		if (exists(translationKey)) {
 			return getComponent(translationKey);

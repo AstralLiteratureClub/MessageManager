@@ -53,6 +53,9 @@ final class MessageInfoImpl implements MessageInfo {
 
 	@Override
 	public @NotNull Permission getPermission() {
+		if (permission == null) {
+			return Permission.empty;
+		}
 		return permission;
 	}
 

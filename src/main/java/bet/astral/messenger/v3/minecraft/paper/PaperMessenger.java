@@ -2,7 +2,9 @@ package bet.astral.messenger.v3.minecraft.paper;
 
 import bet.astral.messenger.v2.AbstractMessenger;
 import bet.astral.messenger.v2.DefaultScheduler;
+import bet.astral.messenger.v2.component.ComponentBase;
 import bet.astral.messenger.v2.component.ComponentType;
+import bet.astral.messenger.v2.component.ParsedComponentPart;
 import bet.astral.messenger.v2.info.MessageInfo;
 import bet.astral.messenger.v2.receiver.Receiver;
 import bet.astral.messenger.v2.translation.TranslationKey;
@@ -126,8 +128,19 @@ public class PaperMessenger extends AbstractMessenger {
 	 */
 	@Nullable
 	public ItemLore itemLore(MessageInfo messageInfo){
-		Component component = messageInfo.parseAsComponent(this, ComponentType.CHAT);
-		if (component == null){
+
+		// Get the correct locale
+		Locale locale = messageInfo.getLocale();
+		if (locale == null) {
+			locale = getLocale();
+		}
+		ParsedComponentPart returningComponent = parseComponentPart(messageInfo, ComponentType.CHAT, null);
+		Component component = null;
+		if (returningComponent != null) {
+			component = returningComponent.parsedComponent();
+		}
+
+		if (returningComponent == null){
 			if (shouldSendTranslationKey()) {
 				component = Component.text(messageInfo.getTranslationKey().getKey());
 			} else {

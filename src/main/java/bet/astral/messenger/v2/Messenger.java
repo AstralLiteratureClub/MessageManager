@@ -168,7 +168,7 @@ public interface Messenger extends Randomly, MessageSender, MessengerReflectionH
 	 * @return component if could parse, else null
 	 */
 	@Nullable
-	Component parseComponent(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @NotNull Receiver receiver);
+	Component parseComponent(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @Nullable Receiver receiver);
 	/**
 	 * Parses given the translation key using given locale and placeholders.
 	 * @param translationKey translation key
@@ -210,16 +210,26 @@ public interface Messenger extends Randomly, MessageSender, MessengerReflectionH
 	 * @param receiver the receiver who this component part is parsed for
 	 * @return component if could parse, else null
 	 */
-	default @Nullable ParsedComponentPart parseComponentPart(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @NotNull Receiver receiver) {
+	default @Nullable ParsedComponentPart parseComponentPart(@NotNull MessageInfo messageInfo, @NotNull ComponentType componentType, @Nullable Receiver receiver) {
 		Component component = parseComponent(messageInfo, componentType, receiver);
 		if (component == null){
 			return null;
 		}
-		// POSSIBLY CONVERT TO messenger#getComponentBase()
-		ComponentBase base = getLanguageTable().getComponentFallBack(messageInfo.getTranslationKey());
+
+		// The locale
+		Locale locale = messageInfo.getLocale();
+		if (locale == null) {
+			locale = getLocale();
+		}
+
+		// Standardize methods to use #getBaseComponent instead of accessing language table methods
+		ComponentBase base = getBaseComponent(messageInfo.getTranslationKey(), locale, true);
 		if (base == null || base.isDisabled()){
+			// No component  found
 			return null;
 		}
+
+		// New parsed component impl
 		return new ParsedComponentPart(Objects.requireNonNull(base.getParts()).get(componentType), component);
 	}
 
