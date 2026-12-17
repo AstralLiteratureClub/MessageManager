@@ -18,7 +18,7 @@ public class PlayerManager implements Listener {
 	}
 
 
-	@EventHandler(priority = EventPriority.HIGHEST)
+	@EventHandler(priority = EventPriority.LOWEST) // LOWEST to make sure it is first to execute
 	private void onJoin(PlayerJoinEvent event){
 		players.put(event.getPlayer().getUniqueId(), new PlayerReceiver(event.getPlayer()));
 	}
